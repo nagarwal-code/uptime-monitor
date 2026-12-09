@@ -4,7 +4,7 @@ A full-stack tool for monitoring the uptime of websites: it checks each site on 
 
 ## Status
 
-Work in progress. Done so far: project setup, the database schema, the API endpoints the frontend uses, and the frontend. Not built yet: the worker that checks websites, and Slack alerts, so new websites stay PENDING with no checks.
+Work in progress. Done so far: project setup, the database schema, the API endpoints the frontend uses, the frontend, and the worker that checks every website once a minute. Not built yet: Slack alerts.
 
 ## Stack
 
@@ -39,6 +39,8 @@ Useful commands in `server/`:
 | `npm run dev` | Start the API and restart it when files change |
 | `npm start` | Start the API |
 | `npm test` | Run the automated tests |
+| `npm run worker` | Start the worker (checks websites on a schedule) |
+| `npm run worker:dev` | Start the worker and restart it when files change |
 
 ## Running tests
 
@@ -52,11 +54,35 @@ npm test                          # creates/migrates the test database, then run
 
 `TEST_DATABASE_URL` in `.env` sets the test database. For safety, the tests refuse to run if it is missing, equal to `DATABASE_URL`, or its database name does not end in `_test`.
 
+## Worker
+
+The worker is a separate process that keeps checking every active website:
+
+```bash
+cd server
+npm run worker
+```
+
+Once a minute (and straight away when it starts) it visits each website, up to 10 at a time, and:
+
+- saves a check: UP or DOWN, HTTP status code, response time, and the error if there was one;
+- updates the website's status and last-check time;
+- opens an outage when a website goes down, and closes it with the recovery time and duration when it comes back.
+
+A website counts as **UP** when it answers with a final status of 2xx or 3xx (redirects are followed) within the time limit; anything else, including timeouts and unknown domains, counts as **DOWN**. If a run is still going when the next one is due, that turn is skipped. The worker logs each run, and a `DOWN:` or `RECOVERED:` line whenever a website changes state.
+
+Settings in `.env`:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CHECK_INTERVAL_CRON` | `* * * * *` (every minute) | When to check, in cron format |
+| `CHECK_TIMEOUT_MS` | `10000` | How long to wait for a website before counting it as DOWN |
+
 ## Frontend
 
 The frontend is a React app built with Vite (JavaScript and JSX only). It shows the monitored websites with their UP/DOWN status and 24-hour uptime, a form to add a website, and for each website its recent checks and outages (start, recovery and duration).
 
-Start the API first (`cd server && npm run dev`, port 4000), then:
+Start the API first (`cd server && npm run dev`, port 4000), and the worker (`npm run worker`) so there are results to show. Then:
 
 ```bash
 cd frontend
@@ -70,6 +96,6 @@ npm run dev                       # open http://localhost:5173
 | `npm run build` | Build the production version into `frontend/dist/` |
 | `npm run preview` | Serve the production build locally |
 
-The Vite dev server forwards `/api` requests to the API on port 4000, so the backend needs no CORS setup.
+The page refreshes its data every 30 seconds, so new checks and status changes appear without reloading. The Vite dev server forwards `/api` requests to the API on port 4000, so the backend needs no CORS setup.
 
 **Sample data:** to try the frontend without the backend, set `USE_MOCK_DATA = true` in `frontend/src/api.js`. It then uses sample data kept in the browser (`frontend/src/mockData.js`); websites you add are lost when the page reloads.
