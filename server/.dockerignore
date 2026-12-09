@@ -1,0 +1,8 @@
+# Files Docker should not copy into the server image.
+node_modules
+test
+.env
+.env.*
+npm-debug.log*
+Dockerfile
+.dockerignore
