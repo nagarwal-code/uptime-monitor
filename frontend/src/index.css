@@ -88,6 +88,73 @@ button:hover {
   color: #b42318;
 }
 
+/* ---------- Add website form ---------- */
+
+/* Name, URL and the button sit on one row; the URL field takes the most space. */
+.add-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 180px;
+}
+
+.field-wide {
+  flex: 2 1 280px;
+}
+
+label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+input {
+  font: inherit;
+  padding: 7px 10px;
+  border: 1px solid #cbd2d9;
+  border-radius: 6px;
+}
+
+input:focus {
+  outline: 2px solid #93c5fd;
+  border-color: #1d4ed8;
+}
+
+input[aria-invalid="true"] {
+  border-color: #b42318;
+}
+
+.field-error {
+  color: #b42318;
+  font-size: 0.85rem;
+  margin: 4px 0 0;
+}
+
+/* Line the button up with the inputs (below the labels). */
+.add-form button {
+  margin-top: 26px;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.form-message {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.success {
+  color: #05603a;
+}
+
 /* ---------- Tables ---------- */
 
 /* Lets wide tables scroll sideways on small screens instead of overflowing the page. */
@@ -164,5 +231,20 @@ th {
   th,
   td {
     padding: 8px;
+  }
+
+  /* Stack the form: each field and the button take the full width. */
+  .add-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .field,
+  .field-wide {
+    flex-basis: auto;
+  }
+
+  .add-form button {
+    margin-top: 0;
   }
 }
