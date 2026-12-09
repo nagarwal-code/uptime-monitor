@@ -4,7 +4,7 @@ A full-stack tool for monitoring the uptime of websites: it checks each site on 
 
 ## Status
 
-Work in progress. Done so far: project setup, the database schema, and the frontend (running on sample data until the API endpoints are ready).
+Work in progress. Done so far: project setup, the database schema, the API endpoints the frontend uses, and the frontend. Not built yet: the worker that checks websites, and Slack alerts, so new websites stay PENDING with no checks.
 
 ## Stack
 
@@ -56,6 +56,8 @@ npm test                          # creates/migrates the test database, then run
 
 The frontend is a React app built with Vite (JavaScript and JSX only). It shows the monitored websites with their UP/DOWN status and 24-hour uptime, a form to add a website, and for each website its recent checks and outages (start, recovery and duration).
 
+Start the API first (`cd server && npm run dev`, port 4000), then:
+
 ```bash
 cd frontend
 npm install
@@ -68,4 +70,6 @@ npm run dev                       # open http://localhost:5173
 | `npm run build` | Build the production version into `frontend/dist/` |
 | `npm run preview` | Serve the production build locally |
 
-**Sample data:** for now the frontend uses sample data kept in the browser (`frontend/src/mockData.js`), because the API endpoints for listing websites, checks and outages are not built yet. Websites you add are lost when the page reloads. To use the real backend, set `USE_MOCK_DATA = false` in `frontend/src/api.js` and start the API on port 4000; the Vite dev server forwards `/api` requests to it.
+The Vite dev server forwards `/api` requests to the API on port 4000, so the backend needs no CORS setup.
+
+**Sample data:** to try the frontend without the backend, set `USE_MOCK_DATA = true` in `frontend/src/api.js`. It then uses sample data kept in the browser (`frontend/src/mockData.js`); websites you add are lost when the page reloads.

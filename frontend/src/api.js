@@ -3,9 +3,9 @@
 // so switching to the real backend only means changing USE_MOCK_DATA below.
 import { createMockData } from "./mockData.js";
 
-// true: use sample data kept in memory (the backend endpoints are not ready yet).
+// true: use sample data kept in memory (to try the frontend without the backend).
 // false: call the real API at /api/... (Vite forwards it to the backend on port 4000).
-export const USE_MOCK_DATA = true;
+export const USE_MOCK_DATA = false;
 
 const UPTIME_WINDOW_MS = 24 * 60 * 60 * 1000;
 
