@@ -1,0 +1,331 @@
+/* All styles for the app. */
+
+/* ---------- Base ---------- */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #1f2933;
+  background: #f5f7fa;
+  line-height: 1.5;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+h2 {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
+}
+
+a {
+  color: #1d4ed8;
+}
+
+button {
+  font: inherit;
+  padding: 6px 14px;
+  border: 1px solid #1d4ed8;
+  border-radius: 6px;
+  background: #1d4ed8;
+  color: #fff;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #1e40af;
+}
+
+/* ---------- Layout ---------- */
+
+.container {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.note {
+  font-size: 0.85rem;
+  color: #52606d;
+  background: #e4e7eb;
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #e4e7eb;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.message {
+  color: #52606d;
+  margin: 8px 0;
+}
+
+.message p {
+  margin: 0 0 8px;
+}
+
+.error {
+  color: #b42318;
+}
+
+/* ---------- Add website form ---------- */
+
+/* Name, URL and the button sit on one row; the URL field takes the most space. */
+.add-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 180px;
+}
+
+.field-wide {
+  flex: 2 1 280px;
+}
+
+label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+input {
+  font: inherit;
+  padding: 7px 10px;
+  border: 1px solid #cbd2d9;
+  border-radius: 6px;
+}
+
+input:focus {
+  outline: 2px solid #93c5fd;
+  border-color: #1d4ed8;
+}
+
+input[aria-invalid="true"] {
+  border-color: #b42318;
+}
+
+.field-error {
+  color: #b42318;
+  font-size: 0.85rem;
+  margin: 4px 0 0;
+}
+
+/* Line the button up with the inputs (below the labels). */
+.add-form button {
+  margin-top: 26px;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.form-message {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.success {
+  color: #05603a;
+}
+
+/* ---------- Tables ---------- */
+
+/* Lets wide tables scroll sideways on small screens instead of overflowing the page. */
+.table-wrapper {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e4e7eb;
+  white-space: nowrap;
+}
+
+th {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #52606d;
+  background: #f9fafb;
+}
+
+/* Numbers line up on the right. */
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Row whose history is open. */
+tr.selected td {
+  background: #eff6ff;
+}
+
+/* ---------- Secondary buttons (View history, Close) ---------- */
+
+.button-secondary {
+  padding: 4px 12px;
+  font-size: 0.85rem;
+  color: #1d4ed8;
+  background: #fff;
+}
+
+.button-secondary:hover,
+.button-secondary[aria-pressed="true"] {
+  background: #eff6ff;
+}
+
+/* Hidden on screen but still read by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- History ---------- */
+
+.history-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.history-header h2 {
+  margin-bottom: 4px;
+}
+
+.history-header .badge {
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.history-block {
+  margin-top: 20px;
+}
+
+h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.hint {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: #52606d;
+}
+
+/* Long check lists scroll inside their own box instead of making the page very long. */
+.scroll-box {
+  max-height: 360px;
+  overflow-y: auto;
+  border: 1px solid #e4e7eb;
+  border-radius: 6px;
+}
+
+/* Keep the column headings visible while scrolling the checks. */
+.scroll-box th {
+  position: sticky;
+  top: 0;
+}
+
+.ongoing {
+  color: #b42318;
+  font-weight: 600;
+}
+
+/* ---------- Status badge ---------- */
+
+.badge {
+  display: inline-block;
+  min-width: 72px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.badge-up {
+  color: #05603a;
+  background: #d1fadf;
+}
+
+.badge-down {
+  color: #b42318;
+  background: #fee4e2;
+}
+
+.badge-unknown {
+  color: #52606d;
+  background: #e4e7eb;
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 640px) {
+  .container {
+    padding: 16px 12px;
+  }
+
+  .card {
+    padding: 14px;
+  }
+
+  th,
+  td {
+    padding: 8px;
+  }
+
+  /* Stack the form: each field and the button take the full width. */
+  .add-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .field,
+  .field-wide {
+    flex-basis: auto;
+  }
+
+  .add-form button {
+    margin-top: 0;
+  }
+}
