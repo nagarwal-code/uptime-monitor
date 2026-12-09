@@ -1,4 +1,6 @@
-/* All styles for the app. Component styles are added in later steps. */
+/* All styles for the app. */
+
+/* ---------- Base ---------- */
 
 * {
   box-sizing: border-box;
@@ -12,8 +14,155 @@ body {
   line-height: 1.5;
 }
 
+h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+h2 {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
+}
+
+a {
+  color: #1d4ed8;
+}
+
+button {
+  font: inherit;
+  padding: 6px 14px;
+  border: 1px solid #1d4ed8;
+  border-radius: 6px;
+  background: #1d4ed8;
+  color: #fff;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #1e40af;
+}
+
+/* ---------- Layout ---------- */
+
 .container {
   max-width: 1000px;
   margin: 0 auto;
   padding: 24px 16px;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.note {
+  font-size: 0.85rem;
+  color: #52606d;
+  background: #e4e7eb;
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #e4e7eb;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.message {
+  color: #52606d;
+  margin: 8px 0;
+}
+
+.message p {
+  margin: 0 0 8px;
+}
+
+.error {
+  color: #b42318;
+}
+
+/* ---------- Tables ---------- */
+
+/* Lets wide tables scroll sideways on small screens instead of overflowing the page. */
+.table-wrapper {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e4e7eb;
+  white-space: nowrap;
+}
+
+th {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #52606d;
+  background: #f9fafb;
+}
+
+/* Numbers line up on the right. */
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Status badge ---------- */
+
+.badge {
+  display: inline-block;
+  min-width: 72px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.badge-up {
+  color: #05603a;
+  background: #d1fadf;
+}
+
+.badge-down {
+  color: #b42318;
+  background: #fee4e2;
+}
+
+.badge-unknown {
+  color: #52606d;
+  background: #e4e7eb;
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 640px) {
+  .container {
+    padding: 16px 12px;
+  }
+
+  .card {
+    padding: 14px;
+  }
+
+  th,
+  td {
+    padding: 8px;
+  }
 }
