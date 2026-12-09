@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Environment files hold secrets: only .env.example is committed
+.env
+.env.*
+!.env.example
+
+# Build output
+frontend/dist/
+
+# Logs and OS clutter
+*.log
+.DS_Store

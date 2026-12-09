@@ -1,0 +1,60 @@
+// Database schema for the uptime monitor.
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SiteStatus {
+  UNKNOWN // added but not checked yet
+  UP
+  DOWN
+}
+
+// A website the user wants to monitor.
+model Website {
+  id            Int        @id @default(autoincrement())
+  name          String
+  url           String     @unique
+  isActive      Boolean    @default(true) // paused sites are skipped by the worker
+  currentStatus SiteStatus @default(UNKNOWN)
+  lastCheckedAt DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  checks  Check[]
+  outages Outage[]
+}
+
+// The result of one visit to a website by the worker.
+model Check {
+  id             Int      @id @default(autoincrement())
+  websiteId      Int
+  isUp           Boolean
+  statusCode     Int? // empty when no response came back (e.g. timeout, DNS error)
+  responseTimeMs Int?
+  error          String?
+  checkedAt      DateTime @default(now())
+
+  website Website @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  // Speeds up "recent checks for this site" and uptime % queries.
+  @@index([websiteId, checkedAt])
+}
+
+// A period when a website was down. endedAt stays empty while it is still down.
+model Outage {
+  id              Int       @id @default(autoincrement())
+  websiteId       Int
+  startedAt       DateTime
+  endedAt         DateTime?
+  durationSeconds Int?
+
+  website Website @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@index([websiteId, startedAt])
+}
