@@ -1,12 +1,21 @@
-// Routes for /api/websites. Mounted in server.js.
+// Routes for /api/websites. Mounted in app.js.
 import { Router } from "express";
 import { prisma } from "../../db.js";
+import { getUptimeForWebsites } from "../../services/uptime.js";
 import { createWebsiteSchema, formatValidationError } from "../validation.js";
 
 // Prisma's error code for "a unique field already has this value".
 const UNIQUE_CONSTRAINT_FAILED = "P2002";
 
 export const websitesRouter = Router();
+
+// GET /api/websites: every website with its current status and uptime % over the last 24 hours.
+websitesRouter.get("/", async (req, res) => {
+  const websites = await prisma.website.findMany({ orderBy: { id: "asc" } });
+  const uptime = await getUptimeForWebsites(websites.map((w) => w.id));
+
+  res.json(websites.map((website) => ({ ...website, uptimePercent: uptime.get(website.id) })));
+});
 
 // POST /api/websites: add a website to monitor.
 websitesRouter.post("/", async (req, res) => {
