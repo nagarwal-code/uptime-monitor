@@ -1,0 +1,8 @@
+# Files Docker should not copy into the frontend image.
+node_modules
+dist
+.env
+.env.*
+npm-debug.log*
+Dockerfile
+.dockerignore
