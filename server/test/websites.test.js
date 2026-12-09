@@ -416,3 +416,60 @@ describe("GET /api/websites/:id/checks", () => {
     assert.equal(res.status, 200);
   });
 });
+
+describe("GET /api/websites/:id/outages", () => {
+  const HOUR = 60 * 60 * 1000;
+  const hoursAgo = (h) => new Date(Date.now() - h * HOUR);
+  const createSite = (url = "https://a.example.com/") => prisma.website.create({ data: { name: "A", url } });
+
+  test("returns the outages newest first: ongoing and recovered, with all fields", async () => {
+    const site = await createSite();
+    await prisma.outage.create({
+      data: { websiteId: site.id, startedAt: hoursAgo(10), endedAt: hoursAgo(9), durationSeconds: 3600 },
+    });
+    await prisma.outage.create({ data: { websiteId: site.id, startedAt: hoursAgo(1) } }); // ongoing
+    await prisma.outage.create({
+      data: { websiteId: site.id, startedAt: hoursAgo(5), endedAt: hoursAgo(4.5), durationSeconds: 1800 },
+    });
+
+    const res = await request("GET", `/api/websites/${site.id}/outages`);
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.length, 3);
+    assert.deepEqual(Object.keys(res.body[0]).sort(), ["durationSeconds", "endedAt", "id", "startedAt", "websiteId"]);
+    // Newest first: 1 hour ago (ongoing), 5 hours ago, 10 hours ago.
+    assert.deepEqual(res.body.map((o) => o.durationSeconds), [null, 1800, 3600]);
+    assert.equal(res.body[0].endedAt, null);
+    assert.ok(Date.parse(res.body[1].endedAt), "recovered outage has an end time");
+  });
+
+  test("returns only that website's outages", async () => {
+    const a = await createSite("https://a.example.com/");
+    const b = await createSite("https://b.example.com/");
+    await prisma.outage.create({ data: { websiteId: a.id, startedAt: hoursAgo(2) } });
+    await prisma.outage.create({ data: { websiteId: b.id, startedAt: hoursAgo(3) } });
+
+    const res = await request("GET", `/api/websites/${a.id}/outages`);
+    assert.equal(res.body.length, 1);
+    assert.equal(res.body[0].websiteId, a.id);
+  });
+
+  test("returns an empty list for a website with no outages", async () => {
+    const site = await createSite();
+    const res = await request("GET", `/api/websites/${site.id}/outages`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body, []);
+  });
+
+  test("returns 404 for a website that doesn't exist", async () => {
+    const res = await request("GET", "/api/websites/999/outages");
+    assert.equal(res.status, 404);
+    assert.deepEqual(res.body, { error: "Website not found" });
+  });
+
+  test("returns 400 for an invalid website id", async () => {
+    const res = await request("GET", "/api/websites/1.5/outages");
+    assert.equal(res.status, 400);
+    assert.deepEqual(res.body.details, { id: ["Website id must be a positive whole number"] });
+  });
+});

@@ -63,6 +63,19 @@ websitesRouter.get("/:id/checks", async (req, res) => {
   res.json(checks);
 });
 
+// GET /api/websites/:id/outages: all of the website's outages, newest first.
+// An outage with endedAt: null is still going on; durationSeconds is filled in once it ends.
+websitesRouter.get("/:id/outages", async (req, res) => {
+  const website = await findWebsiteOrRespond(req, res);
+  if (!website) return;
+
+  const outages = await prisma.outage.findMany({
+    where: { websiteId: website.id },
+    orderBy: [{ startedAt: "desc" }, { id: "desc" }],
+  });
+  res.json(outages);
+});
+
 // POST /api/websites: add a website to monitor.
 websitesRouter.post("/", async (req, res) => {
   // req.body is undefined when no JSON body was sent; validate an empty object instead.
