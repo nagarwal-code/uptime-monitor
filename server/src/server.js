@@ -1,6 +1,7 @@
 // Entry point for the API: creates the Express app and starts listening.
 import express from "express";
 import { config } from "./config.js";
+import { websitesRouter } from "./api/routes/websites.js";
 
 const app = express();
 
@@ -17,6 +18,9 @@ app.get("/health", (req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+// Website endpoints: /api/websites/...
+app.use("/api/websites", websitesRouter);
 
 // Any route not matched above gets a JSON 404 instead of Express's HTML page.
 app.use((req, res) => {

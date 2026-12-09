@@ -1,0 +1,63 @@
+// Rules for checking data that comes in from API requests.
+// zod describes the expected shape once and gives us clear error messages for free.
+import { z } from "zod";
+
+const NAME_MAX_LENGTH = 100;
+const URL_MAX_LENGTH = 2048;
+
+// A field that must be text and not blank. The message tells "missing" apart from "wrong type".
+function requiredText(label) {
+  return z
+    .string({
+      error: (issue) => (issue.input === undefined ? `${label} is required` : `${label} must be text`),
+    })
+    .trim()
+    .min(1, `${label} is required`);
+}
+
+const websiteUrl = requiredText("URL")
+  .max(URL_MAX_LENGTH, `URL must be at most ${URL_MAX_LENGTH} characters`)
+  .transform((value, ctx) => {
+    let url;
+    try {
+      url = new URL(value);
+    } catch {
+      ctx.addIssue({ code: "custom", message: "URL must be a valid address, e.g. https://example.com" });
+      return z.NEVER;
+    }
+
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      ctx.addIssue({ code: "custom", message: "URL must start with http:// or https://" });
+      return z.NEVER;
+    }
+
+    // Passwords in a URL would be stored and shown in plain text, so we refuse them.
+    if (url.username || url.password) {
+      ctx.addIssue({ code: "custom", message: "URL must not contain a username or password" });
+      return z.NEVER;
+    }
+
+    // Store the standard form of the URL (lowercase host, "/" path when empty), so that
+    // "https://Example.com" and "https://example.com/" count as the same website.
+    return url.href;
+  });
+
+export const createWebsiteSchema = z.object(
+  {
+    name: requiredText("Name").max(NAME_MAX_LENGTH, `Name must be at most ${NAME_MAX_LENGTH} characters`),
+    url: websiteUrl,
+  },
+  { error: "Request body must be a JSON object with name and url" },
+);
+
+// Turns a zod error into the JSON body we send back with a 400.
+export function formatValidationError(error) {
+  const { formErrors, fieldErrors } = z.flattenError(error);
+  return {
+    error: "Validation failed",
+    details: {
+      ...(formErrors.length > 0 && { body: formErrors }),
+      ...fieldErrors,
+    },
+  };
+}
