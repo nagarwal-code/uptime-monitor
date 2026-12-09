@@ -315,3 +315,104 @@ describe("GET /api/websites/:id", () => {
     }
   });
 });
+
+describe("GET /api/websites/:id/checks", () => {
+  const MINUTE = 60 * 1000;
+  const createSite = (url = "https://a.example.com/") => prisma.website.create({ data: { name: "A", url } });
+
+  // Adds `count` checks, one per minute going back from now (index 0 = newest).
+  async function addChecks(websiteId, count) {
+    await prisma.check.createMany({
+      data: Array.from({ length: count }, (_, i) => ({
+        websiteId,
+        isUp: i % 2 === 0,
+        statusCode: i % 2 === 0 ? 200 : 503,
+        responseTimeMs: i % 2 === 0 ? 100 + i : null,
+        error: i % 2 === 0 ? null : "HTTP 503",
+        checkedAt: new Date(Date.now() - i * MINUTE),
+      })),
+    });
+  }
+
+  test("returns the checks newest first, with all fields", async () => {
+    const site = await createSite();
+    await addChecks(site.id, 3);
+
+    const res = await request("GET", `/api/websites/${site.id}/checks`);
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.length, 3);
+    const times = res.body.map((c) => Date.parse(c.checkedAt));
+    assert.deepEqual(times, [...times].sort((a, b) => b - a), "newest first");
+    assert.deepEqual(Object.keys(res.body[0]).sort(), [
+      "checkedAt", "error", "id", "isUp", "responseTimeMs", "statusCode", "websiteId",
+    ]);
+    assert.equal(res.body[1].isUp, false);
+    assert.equal(res.body[1].responseTimeMs, null);
+  });
+
+  test("returns 50 checks by default", async () => {
+    const site = await createSite();
+    await addChecks(site.id, 60);
+
+    const res = await request("GET", `/api/websites/${site.id}/checks`);
+    assert.equal(res.status, 200);
+    assert.equal(res.body.length, 50);
+  });
+
+  test("respects ?limit", async () => {
+    const site = await createSite();
+    await addChecks(site.id, 10);
+
+    const res = await request("GET", `/api/websites/${site.id}/checks?limit=4`);
+    assert.equal(res.body.length, 4);
+    assert.equal(Date.parse(res.body[0].checkedAt) > Date.parse(res.body[3].checkedAt), true);
+  });
+
+  test("returns only that website's checks", async () => {
+    const a = await createSite("https://a.example.com/");
+    const b = await createSite("https://b.example.com/");
+    await addChecks(a.id, 2);
+    await addChecks(b.id, 5);
+
+    const res = await request("GET", `/api/websites/${a.id}/checks`);
+    assert.equal(res.body.length, 2);
+    assert.ok(res.body.every((c) => c.websiteId === a.id));
+  });
+
+  test("returns an empty list for a website with no checks", async () => {
+    const site = await createSite();
+    const res = await request("GET", `/api/websites/${site.id}/checks`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body, []);
+  });
+
+  test("returns 404 for a website that doesn't exist", async () => {
+    const res = await request("GET", "/api/websites/999/checks");
+    assert.equal(res.status, 404);
+    assert.deepEqual(res.body, { error: "Website not found" });
+  });
+
+  test("returns 400 for an invalid website id", async () => {
+    const res = await request("GET", "/api/websites/abc/checks");
+    assert.equal(res.status, 400);
+    assert.deepEqual(res.body.details, { id: ["Website id must be a positive whole number"] });
+  });
+
+  describe("returns 400 for an invalid limit", () => {
+    for (const limit of ["0", "501", "abc", "1.5", "-5", "10&limit=20"]) {
+      test(JSON.stringify(limit), async () => {
+        const site = await createSite();
+        const res = await request("GET", `/api/websites/${site.id}/checks?limit=${limit}`);
+        assert.equal(res.status, 400);
+        assert.deepEqual(res.body.details, { limit: ["limit must be a whole number from 1 to 500"] });
+      });
+    }
+  });
+
+  test("limit=500 is allowed", async () => {
+    const site = await createSite();
+    const res = await request("GET", `/api/websites/${site.id}/checks?limit=500`);
+    assert.equal(res.status, 200);
+  });
+});

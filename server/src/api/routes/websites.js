@@ -2,12 +2,29 @@
 import { Router } from "express";
 import { prisma } from "../../db.js";
 import { getUptimeForWebsites, getWebsiteStats } from "../../services/uptime.js";
-import { createWebsiteSchema, formatValidationError, idParamSchema } from "../validation.js";
+import { checksQuerySchema, createWebsiteSchema, formatValidationError, idParamSchema } from "../validation.js";
 
 // Prisma's error code for "a unique field already has this value".
 const UNIQUE_CONSTRAINT_FAILED = "P2002";
 
 export const websitesRouter = Router();
+
+// Shared by every /:id route: checks the id, then loads the website.
+// Sends the 400 or 404 response itself and returns null; otherwise returns the website.
+async function findWebsiteOrRespond(req, res) {
+  const params = idParamSchema.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json(formatValidationError(params.error));
+    return null;
+  }
+
+  const website = await prisma.website.findUnique({ where: { id: params.data.id } });
+  if (!website) {
+    res.status(404).json({ error: "Website not found" });
+    return null;
+  }
+  return website;
+}
 
 // GET /api/websites: every website with its current status and uptime % over the last 24 hours.
 websitesRouter.get("/", async (req, res) => {
@@ -20,18 +37,30 @@ websitesRouter.get("/", async (req, res) => {
 // GET /api/websites/:id: one website with its uptime (24 hours and 7 days),
 // average response time and the ongoing outage (null when the site isn't down).
 websitesRouter.get("/:id", async (req, res) => {
-  const params = idParamSchema.safeParse(req.params);
-  if (!params.success) {
-    return res.status(400).json(formatValidationError(params.error));
-  }
-
-  const website = await prisma.website.findUnique({ where: { id: params.data.id } });
-  if (!website) {
-    return res.status(404).json({ error: "Website not found" });
-  }
+  const website = await findWebsiteOrRespond(req, res);
+  if (!website) return;
 
   const stats = await getWebsiteStats(website.id);
   res.json({ ...website, ...stats });
+});
+
+// GET /api/websites/:id/checks?limit=50: the website's most recent checks, newest first.
+websitesRouter.get("/:id/checks", async (req, res) => {
+  const query = checksQuerySchema.safeParse(req.query);
+  if (!query.success) {
+    return res.status(400).json(formatValidationError(query.error));
+  }
+
+  const website = await findWebsiteOrRespond(req, res);
+  if (!website) return;
+
+  const checks = await prisma.check.findMany({
+    where: { websiteId: website.id },
+    // id breaks ties when two checks have the same time, so the order is always the same.
+    orderBy: [{ checkedAt: "desc" }, { id: "desc" }],
+    take: query.data.limit,
+  });
+  res.json(checks);
 });
 
 // POST /api/websites: add a website to monitor.

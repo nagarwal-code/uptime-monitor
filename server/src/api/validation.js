@@ -65,6 +65,21 @@ export const idParamSchema = z.object({
     .refine((id) => id <= MAX_ID, ID_MESSAGE),
 });
 
+// Query string for GET /api/websites/:id/checks. Other query parameters are ignored.
+const DEFAULT_CHECKS_LIMIT = 50;
+const MAX_CHECKS_LIMIT = 500;
+const LIMIT_MESSAGE = `limit must be a whole number from 1 to ${MAX_CHECKS_LIMIT}`;
+
+export const checksQuerySchema = z.object({
+  limit: z
+    .string({ error: LIMIT_MESSAGE }) // also rejects ?limit=1&limit=2, which arrives as a list
+    .regex(/^[1-9]\d*$/, LIMIT_MESSAGE)
+    .transform(Number)
+    .refine((limit) => limit <= MAX_CHECKS_LIMIT, LIMIT_MESSAGE)
+    .optional()
+    .default(DEFAULT_CHECKS_LIMIT), // used as-is (already a number) when limit is missing
+});
+
 // Turns a zod error into the JSON body we send back with a 400.
 export function formatValidationError(error) {
   const { formErrors, fieldErrors } = z.flattenError(error);
