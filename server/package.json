@@ -14,7 +14,9 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "start": "node src/server.js",
-    "dev": "node --watch src/server.js"
+    "dev": "node --watch src/server.js",
+    "pretest": "node test/helpers/prepare-db.js",
+    "test": "node --import ./test/helpers/test-env.js --test --test-concurrency=1 \"test/**/*.test.js\""
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
