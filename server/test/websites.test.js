@@ -209,3 +209,109 @@ describe("GET /api/websites", () => {
     assert.deepEqual(res.body.map((w) => w.uptimePercent), [100, 25]);
   });
 });
+
+describe("GET /api/websites/:id", () => {
+  const HOUR = 60 * 60 * 1000;
+  const hoursAgo = (h) => new Date(Date.now() - h * HOUR);
+  const createSite = (data = {}) =>
+    prisma.website.create({ data: { name: "A", url: "https://a.example.com/", ...data } });
+
+  test("returns the website with its stats", async () => {
+    const site = await createSite({ currentStatus: "UP" });
+
+    const res = await request("GET", `/api/websites/${site.id}`);
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.id, site.id);
+    assert.equal(res.body.name, "A");
+    assert.equal(res.body.currentStatus, "UP");
+    for (const field of ["uptimePercent", "uptimePercent7d", "averageResponseTimeMs", "ongoingOutage"]) {
+      assert.ok(field in res.body, `has ${field}`);
+    }
+  });
+
+  test("all stats are null for a website with no checks or outages", async () => {
+    const site = await createSite();
+    const res = await request("GET", `/api/websites/${site.id}`);
+
+    assert.equal(res.body.uptimePercent, null);
+    assert.equal(res.body.uptimePercent7d, null);
+    assert.equal(res.body.averageResponseTimeMs, null);
+    assert.equal(res.body.ongoingOutage, null);
+  });
+
+  test("uptime over 24 hours and 7 days use different windows", async () => {
+    const site = await createSite();
+    await prisma.check.createMany({
+      data: [
+        { websiteId: site.id, isUp: true, checkedAt: hoursAgo(1) },
+        { websiteId: site.id, isUp: true, checkedAt: hoursAgo(2) },
+        { websiteId: site.id, isUp: true, checkedAt: hoursAgo(3) },
+        { websiteId: site.id, isUp: false, checkedAt: hoursAgo(3 * 24) }, // in 7 days, not in 24 hours
+        { websiteId: site.id, isUp: false, checkedAt: hoursAgo(8 * 24) }, // too old for both
+      ],
+    });
+
+    const res = await request("GET", `/api/websites/${site.id}`);
+
+    assert.equal(res.body.uptimePercent, 100); // 3 of 3
+    assert.equal(res.body.uptimePercent7d, 75); // 3 of 4
+  });
+
+  test("average response time: last 24 hours, only checks that got a response, rounded", async () => {
+    const site = await createSite();
+    await prisma.check.createMany({
+      data: [
+        { websiteId: site.id, isUp: true, responseTimeMs: 100, checkedAt: hoursAgo(1) },
+        { websiteId: site.id, isUp: true, responseTimeMs: 201, checkedAt: hoursAgo(2) },
+        { websiteId: site.id, isUp: false, responseTimeMs: null, checkedAt: hoursAgo(3) }, // timeout: ignored
+        { websiteId: site.id, isUp: true, responseTimeMs: 5000, checkedAt: hoursAgo(30) }, // too old: ignored
+      ],
+    });
+
+    const res = await request("GET", `/api/websites/${site.id}`);
+    assert.equal(res.body.averageResponseTimeMs, 151); // (100 + 201) / 2 = 150.5
+  });
+
+  test("ongoingOutage is the outage that hasn't ended; ended outages are not included", async () => {
+    const site = await createSite({ currentStatus: "DOWN" });
+    await prisma.outage.create({
+      data: { websiteId: site.id, startedAt: hoursAgo(5), endedAt: hoursAgo(4), durationSeconds: 3600 },
+    });
+    const ongoing = await prisma.outage.create({ data: { websiteId: site.id, startedAt: hoursAgo(1) } });
+
+    const res = await request("GET", `/api/websites/${site.id}`);
+
+    assert.equal(res.body.ongoingOutage.id, ongoing.id);
+    assert.equal(res.body.ongoingOutage.endedAt, null);
+  });
+
+  test("ongoingOutage is null when every outage has ended", async () => {
+    const site = await createSite();
+    await prisma.outage.create({
+      data: { websiteId: site.id, startedAt: hoursAgo(5), endedAt: hoursAgo(4), durationSeconds: 3600 },
+    });
+
+    const res = await request("GET", `/api/websites/${site.id}`);
+    assert.equal(res.body.ongoingOutage, null);
+  });
+
+  test("returns 404 for a website that doesn't exist", async () => {
+    const res = await request("GET", "/api/websites/999");
+    assert.equal(res.status, 404);
+    assert.deepEqual(res.body, { error: "Website not found" });
+  });
+
+  describe("returns 400 for an invalid id", () => {
+    for (const id of ["abc", "0", "-1", "1.5", "1e3", "01", "2147483648"]) {
+      test(JSON.stringify(id), async () => {
+        const res = await request("GET", `/api/websites/${id}`);
+        assert.equal(res.status, 400);
+        assert.deepEqual(res.body, {
+          error: "Validation failed",
+          details: { id: ["Website id must be a positive whole number"] },
+        });
+      });
+    }
+  });
+});

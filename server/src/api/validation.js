@@ -50,6 +50,21 @@ export const createWebsiteSchema = z.object(
   { error: "Request body must be a JSON object with name and url" },
 );
 
+// Largest value a Postgres "integer" column (our ids) can hold. Bigger ids can't exist,
+// and passing them to the database would cause an error instead of a clean 404.
+const MAX_ID = 2147483647;
+const ID_MESSAGE = "Website id must be a positive whole number";
+
+// The :id in URLs like /api/websites/:id. URL parts are always text, so we check the
+// text is digits only (no "1.5", "-1", "1e3" or "abc"), then turn it into a number.
+export const idParamSchema = z.object({
+  id: z
+    .string()
+    .regex(/^[1-9]\d*$/, ID_MESSAGE)
+    .transform(Number)
+    .refine((id) => id <= MAX_ID, ID_MESSAGE),
+});
+
 // Turns a zod error into the JSON body we send back with a 400.
 export function formatValidationError(error) {
   const { formErrors, fieldErrors } = z.flattenError(error);

@@ -42,3 +42,32 @@ export async function getUptimeForWebsites(websiteIds, since = windowStart()) {
   }
   return result;
 }
+
+// Figures for one website's details: uptime over 24 hours and 7 days, average response
+// time over 24 hours (only checks that got a response), and the outage still going on, if any.
+// The four queries don't depend on each other, so they run at the same time.
+export async function getWebsiteStats(websiteId) {
+  const last24h = windowStart(24);
+
+  const [uptime24h, uptime7d, average, ongoingOutage] = await Promise.all([
+    getUptimeForWebsites([websiteId], last24h),
+    getUptimeForWebsites([websiteId], windowStart(7 * 24)),
+    prisma.check.aggregate({
+      where: { websiteId, checkedAt: { gte: last24h }, responseTimeMs: { not: null } },
+      _avg: { responseTimeMs: true },
+    }),
+    prisma.outage.findFirst({
+      where: { websiteId, endedAt: null },
+      orderBy: { startedAt: "desc" },
+    }),
+  ]);
+
+  const averageMs = average._avg.responseTimeMs;
+
+  return {
+    uptimePercent: uptime24h.get(websiteId),
+    uptimePercent7d: uptime7d.get(websiteId),
+    averageResponseTimeMs: averageMs === null ? null : Math.round(averageMs),
+    ongoingOutage,
+  };
+}
