@@ -4,7 +4,7 @@ A full-stack tool for monitoring the uptime of websites: it checks each site on 
 
 ## Status
 
-Work in progress. Done so far: project setup, the database schema, the API endpoints the frontend uses, the frontend, the worker that checks every website once a minute, and Slack alerts. Not built yet: running the API, worker and frontend in Docker.
+All the core features work: adding websites, checks every minute, response times, uptime percentages, outage history, Slack alerts, and running everything with Docker Compose. Not built yet: deleting or editing a website, and removing old checks.
 
 ## Stack
 
@@ -17,13 +17,44 @@ server/      API and background worker (shared Prisma schema)
 frontend/    React app (dashboard, add form, monitoring and outage history)
 ```
 
-## Getting started
+## Run everything with Docker
+
+Requirements: Docker only.
+
+```bash
+cp .env.example .env              # then edit the values (at least POSTGRES_PASSWORD and DATABASE_URL)
+docker compose up -d              # first run builds the images, then starts everything
+```
+
+Open **http://localhost:8080**. Docker Compose starts, in order:
+
+| Service | What it runs | Port |
+|---|---|---|
+| `db` | PostgreSQL; data is kept in the `db-data` volume | 5432 |
+| `migrate` | Applies database migrations, then exits | — |
+| `api` | The Express API (waits for the migrations) | 4000 |
+| `worker` | The worker that checks websites (waits for the migrations) | — |
+| `frontend` | The built React app, served by nginx, which forwards `/api` to the API | 8080 |
+
+The containers read their settings from `.env`, including `SLACK_WEBHOOK_URL`. The API, worker and frontend restart automatically if they crash.
+
+| Command | What it does |
+|---|---|
+| `docker compose ps` | Show the services and their status |
+| `docker compose logs -f worker` | Follow the worker's log (checks, DOWN and RECOVERED lines) |
+| `docker compose up -d --build` | Rebuild the images after changing the code, and restart |
+| `docker compose down` | Stop and remove the containers; the data is kept |
+| `docker compose down -v` | Also delete the database volume and all its data |
+
+## Development setup
+
+For working on the code, run the database in Docker and the rest on your machine, with automatic restarts on file changes. Start **only** the database: the full `docker compose up` also runs an API on port 4000 and a second worker, which would clash with the ones below.
 
 Requirements: Node.js 22 or newer, and Docker.
 
 ```bash
 cp .env.example .env              # then edit the values
-docker compose up -d db           # start PostgreSQL
+docker compose up -d db           # start only PostgreSQL
 cd server
 npm install                       # also generates the Prisma client
 npm run db:deploy                 # create the database tables
