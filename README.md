@@ -4,7 +4,7 @@ A full-stack tool for monitoring the uptime of websites: it checks each site on 
 
 ## Status
 
-Work in progress. Done so far: project setup, the database schema, the API endpoints the frontend uses, the frontend, and the worker that checks every website once a minute. Not built yet: Slack alerts.
+Work in progress. Done so far: project setup, the database schema, the API endpoints the frontend uses, the frontend, the worker that checks every website once a minute, and Slack alerts. Not built yet: running the API, worker and frontend in Docker.
 
 ## Stack
 
@@ -52,7 +52,7 @@ cd server
 npm test                          # creates/migrates the test database, then runs all tests
 ```
 
-`TEST_DATABASE_URL` in `.env` sets the test database. For safety, the tests refuse to run if it is missing, equal to `DATABASE_URL`, or its database name does not end in `_test`.
+`TEST_DATABASE_URL` in `.env` sets the test database. For safety, the tests refuse to run if it is missing, equal to `DATABASE_URL`, or its database name does not end in `_test`. The tests also ignore `SLACK_WEBHOOK_URL` and use a local fake Slack server instead, so they never post to a real channel.
 
 ## Worker
 
@@ -77,6 +77,25 @@ Settings in `.env`:
 |---|---|---|
 | `CHECK_INTERVAL_CRON` | `* * * * *` (every minute) | When to check, in cron format |
 | `CHECK_TIMEOUT_MS` | `10000` | How long to wait for a website before counting it as DOWN |
+| `SLACK_WEBHOOK_URL` | empty (alerts off) | Slack Incoming Webhook to send alerts to |
+
+## Slack alerts
+
+When a website goes down, and again when it recovers, the worker posts a message to a Slack channel:
+
+> 🔴 **Shop is DOWN** · https://shop.example.com/ · HTTP 503 Service Unavailable · Since 2026-12-09 12:00 UTC
+>
+> 🟢 **Shop recovered** · https://shop.example.com/ · Down for **12m 30s** (2026-12-09 12:00 UTC to 2026-12-09 12:12 UTC)
+
+There is one alert per change, not one per check: a site that stays down for an hour sends one DOWN alert and, when it comes back, one recovery alert.
+
+To turn alerts on:
+
+1. In Slack, create an app with **Incoming Webhooks** turned on, and add a webhook for the channel you want (see Slack's guide, "Sending messages using incoming webhooks").
+2. Put the webhook URL in `.env`: `SLACK_WEBHOOK_URL=https://hooks.slack.com/services/...`
+3. Restart the worker. It prints `Slack alerts: on` when it starts.
+
+The webhook URL is a secret: anyone who has it can post to your channel. Keep it only in `.env`, which is never committed; the worker never prints it. If Slack can't be reached or rejects an alert, the worker logs the reason and keeps checking; that alert is not sent again, but the outage is still recorded and shown on the dashboard.
 
 ## Frontend
 
