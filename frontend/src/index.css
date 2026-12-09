@@ -190,6 +190,87 @@ th {
   font-variant-numeric: tabular-nums;
 }
 
+/* Row whose history is open. */
+tr.selected td {
+  background: #eff6ff;
+}
+
+/* ---------- Secondary buttons (View history, Close) ---------- */
+
+.button-secondary {
+  padding: 4px 12px;
+  font-size: 0.85rem;
+  color: #1d4ed8;
+  background: #fff;
+}
+
+.button-secondary:hover,
+.button-secondary[aria-pressed="true"] {
+  background: #eff6ff;
+}
+
+/* Hidden on screen but still read by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- History ---------- */
+
+.history-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.history-header h2 {
+  margin-bottom: 4px;
+}
+
+.history-header .badge {
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.history-block {
+  margin-top: 20px;
+}
+
+h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.hint {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: #52606d;
+}
+
+/* Long check lists scroll inside their own box instead of making the page very long. */
+.scroll-box {
+  max-height: 360px;
+  overflow-y: auto;
+  border: 1px solid #e4e7eb;
+  border-radius: 6px;
+}
+
+/* Keep the column headings visible while scrolling the checks. */
+.scroll-box th {
+  position: sticky;
+  top: 0;
+}
+
+.ongoing {
+  color: #b42318;
+  font-weight: 600;
+}
+
 /* ---------- Status badge ---------- */
 
 .badge {
