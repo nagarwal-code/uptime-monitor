@@ -7,21 +7,30 @@ import CheckHistory from "./components/CheckHistory.jsx";
 import OutageHistory from "./components/OutageHistory.jsx";
 import StatusBadge from "./components/StatusBadge.jsx";
 import WebsiteTable from "./components/WebsiteTable.jsx";
+import { formatTime } from "./format.js";
 
-export default function App() {
+// How often the page fetches fresh data. The worker checks every minute,
+// so every 30 seconds shows a change within half a minute of it being recorded.
+const REFRESH_INTERVAL_MS = 30 * 1000;
+
+// refreshIntervalMs can be shortened in tests.
+export default function App({ refreshIntervalMs = REFRESH_INTERVAL_MS }) {
   const [websites, setWebsites] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedId, setSelectedId] = useState(null); // website whose history is shown
+  const [refreshCount, setRefreshCount] = useState(0); // goes up on every refresh; the history reloads when it changes
+  const [lastUpdated, setLastUpdated] = useState(null);
   const historyRef = useRef(null);
 
   // Fetches the website list. Kept in a function so it can be called again
-  // (by the "Try again" button, and after a website is added).
+  // (by the "Try again" button, after a website is added, and by the automatic refresh).
   const loadWebsites = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       setWebsites(await api.getWebsites());
+      setLastUpdated(new Date());
     } catch (err) {
       setError(err.message);
     } finally {
@@ -32,6 +41,16 @@ export default function App() {
   useEffect(() => {
     loadWebsites();
   }, [loadWebsites]);
+
+  // Automatic refresh: reload the list and the open history on a timer.
+  // The cleanup stops the timer when the page is closed.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      loadWebsites();
+      setRefreshCount((count) => count + 1);
+    }, refreshIntervalMs);
+    return () => clearInterval(timer);
+  }, [loadWebsites, refreshIntervalMs]);
 
   // When a website is selected, bring its history section into view (it sits below the table).
   useEffect(() => {
@@ -45,7 +64,14 @@ export default function App() {
     <main className="container">
       <header className="page-header">
         <h1>Uptime Monitor</h1>
-        {USE_MOCK_DATA && <span className="note">Showing sample data</span>}
+        <div className="header-info">
+          {USE_MOCK_DATA && <span className="note">Showing sample data</span>}
+          {lastUpdated && (
+            <span className="hint" aria-live="polite">
+              Updated {formatTime(lastUpdated)} · refreshes every {Math.round(refreshIntervalMs / 1000)}s
+            </span>
+          )}
+        </div>
       </header>
 
       <section className="card">
@@ -85,8 +111,8 @@ export default function App() {
               {selectedWebsite.url}
             </a>
           </p>
-          <CheckHistory websiteId={selectedWebsite.id} />
-          <OutageHistory websiteId={selectedWebsite.id} />
+          <CheckHistory websiteId={selectedWebsite.id} refreshCount={refreshCount} />
+          <OutageHistory websiteId={selectedWebsite.id} refreshCount={refreshCount} />
         </section>
       )}
     </main>

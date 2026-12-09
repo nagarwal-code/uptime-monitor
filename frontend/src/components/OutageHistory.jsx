@@ -4,27 +4,38 @@ import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { formatDateTime, formatDuration, secondsBetween } from "../format.js";
 
-export default function OutageHistory({ websiteId }) {
+// refreshCount changes on every automatic refresh, which reloads the data.
+export default function OutageHistory({ websiteId, refreshCount = 0 }) {
   const [outages, setOutages] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // The website the shown data belongs to. While it differs from websiteId (another website was
+  // just opened) we show "Loading…"; a refresh of the same website keeps the table on screen.
+  const [loadedFor, setLoadedFor] = useState(null);
 
   useEffect(() => {
     // If another website is selected before this request finishes, ignore the old result.
     let ignore = false;
-    setLoading(true);
-    setError(null);
 
     api
       .getOutages(websiteId)
-      .then((data) => !ignore && setOutages(data))
-      .catch((err) => !ignore && setError(err.message))
-      .finally(() => !ignore && setLoading(false));
+      .then((data) => {
+        if (ignore) return;
+        setOutages(data);
+        setError(null);
+        setLoadedFor(websiteId);
+      })
+      .catch((err) => {
+        if (ignore) return;
+        setError(err.message);
+        setLoadedFor(websiteId);
+      });
 
     return () => {
       ignore = true;
     };
-  }, [websiteId]);
+  }, [websiteId, refreshCount]);
+
+  const loading = loadedFor !== websiteId;
 
   return (
     <div className="history-block">

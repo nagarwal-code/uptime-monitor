@@ -59,6 +59,18 @@ button:hover {
   margin-bottom: 20px;
 }
 
+/* Right side of the header: sample-data label and "Updated …" time. */
+.header-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.header-info .hint {
+  margin: 0;
+}
+
 .note {
   font-size: 0.85rem;
   color: #52606d;

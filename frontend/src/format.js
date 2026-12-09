@@ -48,3 +48,8 @@ export function formatMs(value) {
   if (value === null || value === undefined) return EMPTY;
   return `${value} ms`;
 }
+
+// "14:05:09" in the user's own time zone (a Date object).
+export function formatTime(date) {
+  return date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
