@@ -33,6 +33,25 @@ function readTimeout(value, fallback) {
   return ms;
 }
 
+// The Slack Incoming Webhook URL. Empty means alerts are off.
+// It is a secret, so the error message never repeats it.
+function readWebhookUrl(value) {
+  if (value === undefined || value === "") return null;
+
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("SLACK_WEBHOOK_URL is not a valid URL. Leave it empty to turn Slack alerts off.");
+  }
+  // Real webhooks are https. Plain http is allowed only for a local test server.
+  const isLocal = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && isLocal)) {
+    throw new Error("SLACK_WEBHOOK_URL must start with https://. Leave it empty to turn Slack alerts off.");
+  }
+  return url.href;
+}
+
 export const config = {
   port: readPort(process.env.PORT, 4000),
   nodeEnv: process.env.NODE_ENV ?? "development",
@@ -41,4 +60,5 @@ export const config = {
   // Worker settings. The schedule is checked by the worker itself (it needs node-cron).
   checkIntervalCron: process.env.CHECK_INTERVAL_CRON || "* * * * *", // default: every minute
   checkTimeoutMs: readTimeout(process.env.CHECK_TIMEOUT_MS, 10000),
+  slackWebhookUrl: readWebhookUrl(process.env.SLACK_WEBHOOK_URL),
 };

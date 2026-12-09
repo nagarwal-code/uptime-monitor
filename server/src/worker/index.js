@@ -3,6 +3,7 @@
 import cron from "node-cron";
 import { config } from "../config.js";
 import { prisma } from "../db.js";
+import { createSlackNotifier, formatDuration } from "../notifications/slack.js";
 import { runChecks } from "./monitor.js";
 import { createRunner } from "./runner.js";
 
@@ -13,11 +14,7 @@ if (!cron.validate(config.checkIntervalCron)) {
 
 const time = () => new Date().toISOString();
 
-function formatDuration(totalSeconds) {
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
-}
+const slack = createSlackNotifier({ webhookUrl: config.slackWebhookUrl });
 
 async function monitorOnce() {
   const startedAt = Date.now();
@@ -30,14 +27,19 @@ async function monitorOnce() {
       ` (${seconds}s)`,
   );
 
-  // Status changes. Slack alerts will be sent from here later.
-  for (const { event, website, result, outage } of summary.events) {
+  // Status changes: log each one and send a Slack alert for it. The alerts are sent together,
+  // and the run waits for them, so a clean shutdown doesn't cut an alert off halfway.
+  const alerts = [];
+  for (const change of summary.events) {
+    const { event, website, result, outage } = change;
     if (event === "went_down") {
       console.log(`[${time()}] DOWN: ${website.name} (${website.url}): ${result.error}`);
     } else if (event === "recovered") {
       console.log(`[${time()}] RECOVERED: ${website.name} (${website.url}) after ${formatDuration(outage.durationSeconds)}`);
     }
+    alerts.push(slack.notify(change));
   }
+  await Promise.all(alerts); // notify() never throws
 }
 
 const runner = createRunner(monitorOnce);
@@ -45,6 +47,7 @@ const runner = createRunner(monitorOnce);
 console.log(
   `Worker started: schedule "${config.checkIntervalCron}", timeout ${config.checkTimeoutMs} ms (${config.nodeEnv})`,
 );
+console.log(slack.enabled ? "Slack alerts: on" : "Slack alerts: off (SLACK_WEBHOOK_URL is empty)");
 
 // Check straight away instead of waiting for the first scheduled time, then on the schedule.
 runner.run();

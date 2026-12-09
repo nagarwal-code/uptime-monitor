@@ -11,6 +11,10 @@ if (existsSync(envFile)) {
   process.loadEnvFile(envFile); // values already set in the environment win
 }
 
+// Tests must never post to a real Slack channel. Tests that check alerts start their own
+// fake Slack server and pass its address explicitly.
+process.env.SLACK_WEBHOOK_URL = "";
+
 function fail(message) {
   throw new Error(`Test database check failed: ${message}`);
 }

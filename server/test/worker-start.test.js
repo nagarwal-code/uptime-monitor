@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { prisma, resetDatabase } from "./helpers/api.js";
+import { startFakeSlack } from "./helpers/fake-slack.js";
 
 let site; // local "website"
 let siteUp = true;
@@ -81,6 +82,44 @@ describe("worker process", () => {
     assert.equal(await prisma.outage.count(), 1, "still exactly one outage");
     assert.equal((await prisma.website.findUnique({ where: { id: website.id } })).currentStatus, "UP");
     assert.match(worker.output, /RECOVERED: Local \(http:\/\/localhost:\d+\/\) after \d+s/);
+  });
+
+  test("sends a Slack alert when the site goes down and another when it recovers", async (t) => {
+    const slack = await startFakeSlack();
+    t.after(() => slack.stop());
+    await prisma.website.create({ data: { name: "Local", url: siteUrl } });
+    const worker = startWorker({ SLACK_WEBHOOK_URL: slack.url });
+    t.after(() => worker.kill("SIGKILL"));
+
+    await waitFor(async () => (await prisma.check.count()) >= 1, 6000, "first check");
+    assert.equal(slack.messages.length, 0, "no alert while the site is up");
+    siteUp = false;
+    await waitFor(() => slack.messages.length === 1, 6000, "down alert");
+    siteUp = true;
+    await waitFor(() => slack.messages.length === 2, 6000, "recovery alert");
+
+    // A few more checks while up: still exactly one alert of each kind.
+    const checks = await prisma.check.count();
+    await waitFor(async () => (await prisma.check.count()) >= checks + 2, 6000, "two more checks");
+    assert.equal(slack.messages.length, 2);
+    assert.match(slack.messages[0].body.text, /^:red_circle: \*Local is DOWN\*\n.*\nHTTP 503 Service Unavailable\nSince /);
+    assert.match(slack.messages[1].body.text, /^:large_green_circle: \*Local recovered\*\n.*\nDown for \*\d+s\*/);
+    assert.match(worker.output, /Slack alerts: on/);
+    assert.doesNotMatch(worker.output, /127\.0\.0\.1/, "the webhook URL is never logged");
+  });
+
+  test("says when Slack alerts are off", async (t) => {
+    const worker = startWorker();
+    t.after(() => worker.kill("SIGKILL"));
+    await waitFor(() => /Slack alerts:/.test(worker.output), 6000, "start-up log");
+    assert.match(worker.output, /Slack alerts: off \(SLACK_WEBHOOK_URL is empty\)/);
+  });
+
+  test("refuses to start with a webhook URL that isn't https", async () => {
+    const worker = startWorker({ SLACK_WEBHOOK_URL: "http://hooks.slack.com/services/secret-part" });
+    assert.equal(await worker.exited, 1);
+    assert.match(worker.output, /SLACK_WEBHOOK_URL must start with https:\/\//);
+    assert.doesNotMatch(worker.output, /secret-part/, "the URL is not repeated in the error");
   });
 
   test("shuts down cleanly on SIGTERM", async () => {
