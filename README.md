@@ -19,7 +19,7 @@ frontend/    React app (coming soon)
 
 ## Getting started
 
-Requirements: Node.js 22.18 or newer, and Docker.
+Requirements: Node.js 22 or newer, and Docker.
 
 ```bash
 cp .env.example .env              # then edit the values

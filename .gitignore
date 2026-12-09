@@ -6,8 +6,7 @@ node_modules/
 .env.*
 !.env.example
 
-# Generated code and build output
-server/generated/
+# Build output
 frontend/dist/
 
 # Logs and OS clutter

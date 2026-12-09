@@ -29,6 +29,7 @@ The application must:
 - Validate inputs and handle errors.
 - Explain important implementation decisions.
 - Avoid unnecessary dependencies.
+- Use JavaScript only (`.js` for server code, `.jsx` for React components); do not add TypeScript files.
 - Do not modify unrelated files.
 
 ## Git Guidelines
